@@ -29,7 +29,7 @@ from requests.compat import (
     is_urllib3_1,
     urlparse,
 )
-from requests.cookies import cookiejar_from_dict, morsel_to_cookie
+from requests.cookies import MockResponse, cookiejar_from_dict, morsel_to_cookie
 from requests.exceptions import (
     ChunkedEncodingError,
     ConnectionError,
@@ -380,6 +380,16 @@ class TestRequests:
             httpbin("get") + "?test=true", params={"q": "test"}, headers=heads
         )
         assert r.status_code == 200
+
+    def test_mock_response_getheaders(self):
+        from http.client import parse_headers
+
+        msg = parse_headers(
+            io.BytesIO(b"Set-Cookie: a=b\r\nSet-Cookie: c=d\r\n\r\n")
+        )
+        res = MockResponse(msg)
+        assert res.getheaders("Set-Cookie") == ["a=b", "c=d"]
+        assert res.getheaders("X-Missing") == []
 
     def test_set_cookie_on_301(self, httpbin):
         s = requests.session()
